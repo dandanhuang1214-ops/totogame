@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#278b99">
+<title>坨坨滚下台 · 坨坨派对</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./battle.css">
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+ <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+ <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+ <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="5" d="M8 5v14m8-14v14"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path d="M6 3l14 9L6 21Z" fill="currentColor"/></symbol>
+</svg>
+<main id="game">
+ <canvas id="world" aria-label="山间木台上的坨坨派对"></canvas>
+ <section id="lobby" aria-label="选择坨坨">
+   <div id="brand"><i></i>坨坨派对</div>
+   <div id="heading">
+    <h1 aria-label="坨坨滚下台"><span>坨</span><span>坨</span><span>滚</span><span>下</span><span>台</span></h1>
+    <div class="ribbon">四人混战 <b>✦</b> 60 秒积分赛</div>
+   </div>
+   <div id="cast" role="group" aria-label="选择角色"></div>
+   <div id="start">
+    <div id="info" aria-live="polite"></div>
+    <button class="primary" id="battle"><svg><use href="#play"/></svg>开始对战</button>
+    <div class="foot">1 位玩家 · 3 位电脑对手</div>
+   </div>
+ </section>
+ <div id="tools">
+   <button id="practice"><svg><use href="#target"/></svg>练习场</button>
+   <button id="help"><svg><use href="#book"/></svg><span>玩法</span></button>
+   <button id="audio" aria-label="关闭音效"><svg><use href="#sound"/></svg></button>
+ </div>
+ <section id="hud" hidden aria-label="对战">
+   <div id="scores"></div>
+   <button id="pauseBtn" class="minor" aria-label="暂停"><svg><use href="#pause"/></svg></button>
+   <div id="lab" hidden><button class="minor" id="restart">复位 R</button><button class="minor" id="launch">模拟击飞 F</button>
+    <button class="minor" id="pressure">挨打测试 T</button><button class="minor" id="speed">慢放 ×¼</button></div>
+   <div id="labState"></div>
+   <div id="news" role="status"></div>
+   <div id="call"></div>
+   <div id="keys"><span><kbd>A</kbd> <kbd>D</kbd> 移动</span><span><kbd>空格</kbd> 跳跃</span><span><kbd>J</kbd> 轻拳 · 长按肚顶</span><span id="qkey"></span><span id="ekey"></span></div>
+   <div id="touch"><div><button data-key="left">◀</button><button data-key="right">▶</button></div><div><button data-key="e">回台</button><button data-key="q">技能</button><button data-key="jump">跳</button><button data-key="j">拳</button></div></div>
+ </section>
+ <section id="overlay" hidden><article role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><h2 id="dialogTitle"></h2><div id="content"></div><div id="actions"></div></article></section>
+</main>
+<script type="module" src="./battle.mjs"></script>
+</body>
+</html>

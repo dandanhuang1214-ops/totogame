@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {FIELD,createDrill,skill,launch,punch,tick,jump} from '../dist/arena.mjs';
+const step=(s,seconds,m=0)=>{for(let i=0;i<seconds*120;i++)tick(s,1/120,m)};
+let s=createDrill();assert.ok(jump(s));step(s,.19);assert.ok(s.p.y<FIELD.floor-35);assert.equal(jump(s),false);step(s,.84);assert.equal(s.p.y,FIELD.floor);assert.ok(jump(s));
+s=createDrill('spring');let x=s.p.x;step(s,.07,-1);assert.equal(s.p.face,-1);let dummy=s.d[0].x;skill(s,'spring');step(s,.28,1);assert.ok(s.p.x<x-90);assert.equal(s.d[0].x,dummy);
+s=createDrill('hammer');skill(s);step(s,.37,-1);assert.equal(s.d[0].vx,0);assert.equal(s.p.face,1);step(s,.13,-1);assert.ok(s.d[0].vx>400);
+s=createDrill('ghost');skill(s);punch(s);step(s,.45);assert.ok(s.ghost);step(s,.14);assert.equal(s.notice,'残影补拳命中');
+s=createDrill('cloud');assert.equal(skill(s),false);launch(s);step(s,.25);assert.ok(s.p.x>FIELD.right);assert.ok(skill(s));step(s,1.4);assert.ok(s.p.ground);assert.equal(s.notice,'救回来了！按 R 再试');
+s=createDrill('cloud');launch(s);step(s,1.6);assert.equal(s.p.out,true);assert.equal(skill(s),false);
+console.log('PASS: single jump, direction, dash, hammer aim lock, echo, edge rescue and late rejection');
