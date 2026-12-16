@@ -236,17 +236,30 @@ export function mascot(ctx,id,x,y,k,t,selected=false,face=1,portrait=false){
    })
  })
 }
-function plank(l,r,y,top){
+function plank(l,r,y,top,warning=0){
  const h=top?18:45
  polygon([[l-4,y],[r+4,y],[r-2,y+h],[l+2,y+h]],grad(y,h,'#fcb05f','#aa5035','#773935'),teak,4)
  for(let j=l+26;j<r-4;j+=43){
    line(j,y+6,j-3,y+h-3,'#78302faa',2);ellipse(j-8,y+10,2,2,teak)
    if(!top)line(j-21,y+17,j-23,y+27,'#ffc97963',2)
  }
- rect(l-3,y-4,r-l+5,8,'#ffe691');line(l,y+5,r,y+5,teak,2)
- for(const x of [l+8,r-8]){line(x,y-4,x,y+h,'#453342',8);line(x,y,x,y+h-3,'#97624b',3)}
+ rect(l-3,y-4,r-l+5,8,top?'#fff1b5':'#ffe691')
+ line(l,y-2,r,y-2,top?'#fff9d9':'#fff3b3',2)
+ line(l,y+5,r,y+5,teak,2)
+ for(const dir of [-1,1]){
+   const edge=dir>0?l:r, metal=edge+6*dir, inset=edge+22*dir
+   line(metal,y-3,metal,y+h-2,'#453342',9)
+   line(metal,y-2,metal,y+h-3,top?'#b78248':'#d69d57',4)
+   ellipse(metal,y+7,2.7,2.7,'#fff1b4',teak,1)
+   if(!top){
+     ellipse(metal,y+h-8,2.7,2.7,'#f6d694',teak,1)
+     polygon([[edge+10*dir,y-3],[inset+12*dir,y-3],[inset+8*dir,y+4],
+       [edge+10*dir,y+4]],warning>0?'#f98d55':'#bd704a')
+     line(inset,y-3,inset-3*dir,y+4,'#fff1b5',2)
+   }
+ }
 }
-export function drawDeck(ctx,s){
+export function drawDeck(ctx,s,motion=true){
  use(ctx)
  const [l,r]=edges(s)
  for(const x of [l+38,r-38]){
@@ -259,10 +272,18 @@ export function drawDeck(ctx,s){
    const t=(i+1)/16,x=l+32+(r-l-64)*t,y=527+140*t*(1-t)
    polygon([[x-8,y],[x+8,y],[x,y+18]],['#f87447','#fee27b','#49c7b1'][i%3],teak,1.5)
  }
- for(const [a,b,y] of decks(s))plank(a,b,y,y<FLOOR)
- if(s.time<=10&&!s.practice)for(const edge of [l,r]){
-   const v=.5+.4*Math.sin(s.elapsed*10)
-   fade(v,()=>{glow(edge,FLOOR,47,'#ff682f');line(edge,FLOOR-5,edge,FLOOR+41,'#ff4a2a',6)})
+ const warning=s.time<=10&&!s.practice
+ for(const [a,b,y] of decks(s))plank(a,b,y,y<FLOOR,warning?1:0)
+ if(warning)for(const edge of [l,r]){
+   const dir=edge===l?1:-1
+   const v=motion?.64+.17*Math.sin(s.elapsed*5):.7
+   fade(v,()=>{
+     glow(edge,FLOOR,33,'#ef7850')
+     for(let i=0;i<3;i++){
+       const x=edge+dir*(13+i*9)
+       line(x,FLOOR+9,x+dir*7,FLOOR+18,'#ffcc83',3)
+     }
+   })
  }
 }
 
@@ -465,11 +486,16 @@ function launchStreak(p,e){
    }
  })
 }
-export function ring(ctx,s,shake){
+export function ring(ctx,s,shake,intro=false){
  use(ctx);c.save()
  if(shake)c.translate(Math.sin(s.elapsed*326)*s.shake,Math.sin(s.elapsed*486)*s.shake*.65)
- drawDeck(ctx,s)
+ drawDeck(ctx,s,shake)
  const shown=s.all.filter(p=>!p.respawn&&!p.removed)
+ const hero=intro?shown.find(p=>p.id===s.player):null
+ if(hero){
+   const hue=CAST[hero.id].light,foot=decks(s).find(([l,r,y])=>hero.x>=l&&hero.x<=r&&Math.abs(hero.y-y)<4)
+   if(foot)ellipse(hero.x,hero.y+4,43,9,'#ffffff18',hue,2.2)
+ }
  for(const e of s.fx)if(e.type==='launch-streak')launchStreak(shown.find(p=>p.id===e.id),e)
  for(const p of [...shown].reverse())fighter(p,s)
  for(const e of s.fx)if(e.type!=='launch-streak'&&e.type!=='score')fx(ctx,e)
@@ -478,6 +504,7 @@ export function ring(ctx,s,shake){
    if(cue)playerEdgeMarker(p,cue)
    tag(s,p,cue)
  }
+ if(hero)text('你在这里',clamp(hero.x,65,W-65),clamp(hero.y-radius(hero)*2.63-48,114,H-100),21,'#fff1a3')
  for(const e of s.fx)if(e.type==='score')fx(ctx,{...e,player:s.player})
  c.restore()
 }

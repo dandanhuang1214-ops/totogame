@@ -1,4 +1,4 @@
-import {match,step,DT,CAST,queue,chargePower,W,H,startPressure} from './match.mjs'
+import {match,step,DT,CAST,queue,chargePower,W,H,OPENING_CUE,startPressure} from './match.mjs'
 import {backdrop,scenery,mascot,ring} from './paint.mjs'
 import {edgeCue} from './edge-cue.mjs'
 import {startRecoveryDrill,drillEvent,drillText} from './recovery-lab.mjs'
@@ -78,7 +78,7 @@ function draw(){
  if(!s){lineup(clock);return}
  const z=Math.min(w/W,h/H)
  c.setTransform(z,0,0,z,(w-z*W)/2,(h-z*H)/2)
- ring(c,s,!reduced)
+ ring(c,s,!reduced,!s.practice&&s.phase==='fight'&&(count>0||s.elapsed<OPENING_CUE))
 }
 function icon(id){
  const portrait=document.createElement('canvas')

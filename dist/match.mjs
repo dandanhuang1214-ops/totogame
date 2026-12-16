@@ -8,6 +8,8 @@ export const CAST=[
 export const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 export const sat=x=>clamp(x,0,1)
 export const radius=p=>30*(1+p.size*.004)
+export const OPENING_CUE=1.10
+export const firstBotAttackAt=id=>.72+id*.12
 export const CHARGE_START=.17, CHARGE_SPAN=.50
 export const chargePower=t=>sat((t-CHARGE_START+1e-9)/CHARGE_SPAN)
 export const ease=x=>sat(x)**2*(3-2*sat(x))
@@ -207,11 +209,13 @@ function bot(s,p){
    const onLevel=Math.abs(t.y-p.y)<58
    if(p.ground&&(t.y<p.y-78&&d<190||rand(s)<.035))queue(p,'jump')
    if(d<186||onLevel)p.dir=dir
-   if(!p.cool&&((p.id===0&&d>183&&d<330)||(p.id===1&&onLevel&&d<144)||(p.id===2&&d<180))){
-     queue(p,'q')
-   }else if(onLevel&&d<94&&p.attackWait<=0&&t.guard<.14){
-     queue(p,'j');p.botCharge=rand(s)<.34?.21+.38*rand(s):0
-     p.attackWait=.42+.52*rand(s)
+   if(s.phase!=='fight'||s.elapsed+1e-8>=firstBotAttackAt(p.id)){
+     if(!p.cool&&((p.id===0&&d>183&&d<330)||(p.id===1&&onLevel&&d<144)||(p.id===2&&d<180))){
+       queue(p,'q')
+     }else if(onLevel&&d<94&&p.attackWait<=0&&t.guard<.14){
+       queue(p,'j');p.botCharge=rand(s)<.34?.21+.38*rand(s):0
+       p.attackWait=.42+.52*rand(s)
+     }
    }
  }
  if(p.x<l+43&&move<0||p.x>r-43&&move>0)move=0
