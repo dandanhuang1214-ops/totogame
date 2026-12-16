@@ -136,3 +136,10 @@ h2{text-align:center;font-weight:1000;font-size:clamp(24px,4.1vh,38px);letter-sp
 
 .stat.gain> b{color:#fff8bd;text-shadow:0 0 9px #e8a233,0 2px #32293c}
 .stat.loss> b{color:#ffb8c9}
+
+#mapPick{display:flex;align-items:center;justify-content:center;gap:.55em;font-weight:850;
+ font-size:clamp(13px,1.15vw,17px);color:#fff3ca;text-shadow:0 2px #213744}
+#arenaMap{font:inherit;color:#fff3ca;background:#163848;border:1.5px solid #d5be85;
+ border-radius:8px;padding:.22em .42em;cursor:pointer}
+#arenaMap:focus-visible{outline:3px solid #ffec85;outline-offset:2px}
+#buildStamp{opacity:.8;font-family:ui-monospace,monospace}

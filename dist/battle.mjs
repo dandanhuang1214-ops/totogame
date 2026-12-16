@@ -43,6 +43,8 @@ function select(i){
  $('info').innerHTML='<b>Q　'+qName()+'</b>'+CAST[i].info
 }
 select(0)
+const buildStamp=document.querySelector('meta[name="build-sha"]')?.content??''
+if(/^[0-9a-f]{7}$/.test(buildStamp))$('buildStamp').textContent=' · '+buildStamp
 function lineup(time){
  names.forEach(({btn,ctx},i)=>{
    const selected=chosen===i
@@ -204,11 +206,11 @@ function clearKeys(){
 function display(id,on){$(id).hidden=!on}
 function start(practice=false){
  unlock();pop();clearKeys()
- recovery=null;s=match(chosen,practice);count=practice?0:3;banner=0;carry=0;message=0;paused=false;slow=false
+ recovery=null;s=match(chosen,practice,undefined,$('arenaMap').value);count=practice?0:3;banner=0;carry=0;message=0;paused=false;slow=false
  $('speed').classList.remove('active');$('speed').textContent='慢放 ×¼'
  for(const id of ['lobby','tools','overlay'])display(id,false)
  display('hud',true);display('lab',practice);display('labState',practice)
- if(practice)tell('轻点 J 出拳 · 按到金圈再松开 · T 试打断',4)
+ if(practice)tell(s.layout==='center'?'中央跳台：按 T 进入夹击站位，再按空格向上撤':'轻点 J 出拳 · 按到金圈再松开 · T 试打断',4)
  scoreboard();hud();last=performance.now();document.activeElement?.blur()
 }
 function homeScreen(){
@@ -260,7 +262,10 @@ function changeSpeed(){
 }
 $('battle').onclick=()=>start();$('practice').onclick=()=>start(true);$('help').onclick=help
 $('pauseBtn').onclick=pause;$('restart').onclick=reset;$('launch').onclick=launch;$('speed').onclick=changeSpeed
-function pressure(){reset();startPressure(s);tell('两侧轮流出拳 · 试试按 E 脱身',1.42)}
+function pressure(){
+ reset();startPressure(s)
+ tell(s.layout==='center'?'两侧轮流出拳 · 按空格跳上中台':'两侧轮流出拳 · 试试按 E 脱身',1.42)
+}
 $('pressure').onclick=pressure
 const controls={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',Space:'jump',KeyJ:'j',KeyE:'e',KeyQ:'q'}
 function press(k,token){

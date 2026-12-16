@@ -1,4 +1,4 @@
-import {CAST,clamp,sat,chargePower,ease,radius,decks,edges,FLOOR,W,H} from './match.mjs'
+import {CAST,clamp,sat,chargePower,ease,radius,decks,edges,FLOOR,W,H,CENTER_DECK} from './match.mjs'
 import {edgeCue} from './edge-cue.mjs'
 const TAU=Math.PI*2, ink='#282536',teak='#452b32'
 let c
@@ -273,7 +273,16 @@ export function drawDeck(ctx,s,motion=true){
    polygon([[x-8,y],[x+8,y],[x,y+18]],['#f87447','#fee27b','#49c7b1'][i%3],teak,1.5)
  }
  const warning=s.time<=10&&!s.practice
- for(const [a,b,y] of decks(s))plank(a,b,y,y<FLOOR,warning?1:0)
+ for(const deck of decks(s)){
+   const [a,b,y]=deck
+   plank(a,b,y,y<FLOOR,warning?1:0)
+   if(deck===CENTER_DECK){
+     line(a+8,y-2,b-8,y-2,'#bdf5db',3)
+     line(a+18,y+11,b-18,y+11,'#327469',4)
+     for(const x of [a+26,(a+b)/2,b-26])
+       path('M'+(x-4)+' '+(y+13)+' l4 -4 4 4',null,'#e9ffe8',1.6)
+   }
+ }
  if(warning)for(const edge of [l,r]){
    const dir=edge===l?1:-1
    const v=motion?.64+.17*Math.sin(s.elapsed*5):.7

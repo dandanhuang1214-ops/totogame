@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
+<meta name="build-sha" content="">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#278b99">
@@ -27,9 +28,12 @@
    </div>
    <div id="cast" role="group" aria-label="选择角色"></div>
    <div id="start">
+    <label id="mapPick">地图
+      <select id="arenaMap"><option value="classic">原版擂台</option><option value="center">中央跳台（试验）</option></select>
+    </label>
     <div id="info" aria-live="polite"></div>
     <button class="primary" id="battle"><svg><use href="#play"/></svg>开始对战</button>
-    <div class="foot">1 位玩家 · 3 位电脑对手</div>
+    <div class="foot">1 位玩家 · 3 位电脑对手<span id="buildStamp"></span></div>
    </div>
  </section>
  <div id="tools">

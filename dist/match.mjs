@@ -17,9 +17,11 @@ export function edges(s){
   const k=s.phase==='extra'?1+Math.min(1,s.extra/10)*1.54:sat((10-s.time)/10)
   return [128+176*k,1072-176*k]
 }
+export const CENTER_DECK=Object.freeze([540,660,FLOOR-90])
 export function decks(s){
   const [l,r]=edges(s),d=[[l,r,FLOOR]]
   if(l<416)d.push([Math.max(265,l+12),446,365],[754,Math.min(935,r-12),365])
+  if(s.layout==='center'&&s.phase!=='extra')d.push(CENTER_DECK)
   return d
 }
 const actor=(id,x)=>({
@@ -29,10 +31,10 @@ const actor=(id,x)=>({
  action:null,hand:1,prevHand:0,ghost:null,coyote:.07,trail:0,spin:0,step:0,
  think:0,botTarget:-1,botCharge:0,attackWait:0,rescueWait:0,anim:0,buffer:{}
 })
-export function match(player=0,practice=false,seed=(Math.random()*4294967295)>>>0){
+export function match(player=0,practice=false,seed=(Math.random()*4294967295)>>>0,layout='classic'){
  const ids=[player,...[0,1,2,3].filter(i=>i!==player)]
  const all=ids.map((id,i)=>actor(id,(practice?[503,585,825,272]:[425,765,255,945])[i]))
- return {player,practice,all,phase:practice?'practice':'fight',time:60,extra:0,elapsed:0,
+ return {player,practice,all,layout:layout==='center'?'center':'classic',phase:practice?'practice':'fight',time:60,extra:0,elapsed:0,
    winner:-1,events:[],seed,shake:0,chain:0,fx:[],replays:0}
 }
 function rand(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
