@@ -419,7 +419,18 @@ function tag(s,p,cue){
 export function fx(ctx,e){
  use(ctx)
  const u=sat(e.age/e.life),x=clamp(e.x,15,1185),y=e.y-28
- if(e.type==='interrupt'){
+ if(e.type==='score'){
+   if(e.delta>0&&!e.visibleRecipient)return
+   const col=e.delta>0?(e.id===e.player?'#ffe56e':CAST[e.id].light):'#ffc9cf'
+   const edgePenalty=e.delta<0
+   const px=clamp(e.x+(e.x>W/2?-1:1)*(edgePenalty?0:66),54,W-54)
+   const py=clamp(e.y-(edgePenalty?27:60),146,H-138)-(e.still?0:26*ease(u))
+   const msg=e.delta>0?'+'+e.delta:'−'+(-e.delta)
+   fade(sat((1-u)*3),()=>{
+     c.beginPath();c.roundRect(px-25,py-17,50,34,11);fill('#253447',col,2)
+     text(msg,px,py,24,col,null)
+   })
+ }else if(e.type==='interrupt'){
    fade(1-u,()=>text('打断！',x,y-56-24*u,21,'#ffe6a8'));
  }else if(e.type==='hit'){
    fade(1-u,()=>{
@@ -461,11 +472,12 @@ export function ring(ctx,s,shake){
  const shown=s.all.filter(p=>!p.respawn&&!p.removed)
  for(const e of s.fx)if(e.type==='launch-streak')launchStreak(shown.find(p=>p.id===e.id),e)
  for(const p of [...shown].reverse())fighter(p,s)
- for(const e of s.fx)if(e.type!=='launch-streak')fx(ctx,e)
+ for(const e of s.fx)if(e.type!=='launch-streak'&&e.type!=='score')fx(ctx,e)
  for(const p of [...shown].reverse()){
    const cue=edgeCue(s,p)
    if(cue)playerEdgeMarker(p,cue)
    tag(s,p,cue)
  }
+ for(const e of s.fx)if(e.type==='score')fx(ctx,{...e,player:s.player})
  c.restore()
 }

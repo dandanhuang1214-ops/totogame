@@ -44,7 +44,11 @@ function fall(s,p){
  const by=p.credit>0?s.all.find(a=>a.id===p.last):null
  if(s.phase==='extra')p.removed=true
  else {
-   if(!s.practice){if(by)by.score++;else p.score--}
+   if(!s.practice){
+     const scorer=by??p,delta=by?1:-1
+     scorer.score+=delta
+     emit(s,'score',scorer,{delta,victim:p.id,visibleRecipient:active(scorer)})
+   }
    p.respawn=s.practice?.85:1.5
  }
  emit(s,'drop',p,{by:by?.id??-1})

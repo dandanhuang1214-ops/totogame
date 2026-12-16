@@ -124,6 +124,9 @@ function hud(){
    write(m.score,p.score);write(m.percent,p.removed?'出局':p.respawn?Math.ceil(p.respawn*10)/10+'s':p.size+'%')
    if(p.size!==m.size){m.el.style.setProperty('--fill',p.size+'%');m.size=p.size}
    m.el.classList.toggle('out',p.removed||!!p.respawn)
+   const recent=s.fx.findLast(e=>e.type==='score'&&e.id===p.id)
+   m.el.classList.toggle('gain',(recent?.delta??0)>0)
+   m.el.classList.toggle('loss',(recent?.delta??0)<0)
  }
  const extra=s.phase==='extra'
  time.className=s.practice||extra?'words':s.time<=10?'end':''
@@ -148,6 +151,13 @@ function tell(str,d=1.5){message=d;saying=str}
 function events(){
  for(const e of s.events){
    if(['swing','hit','interrupt','jump','land','drop'].includes(e.type))s.fx.push({...e,age:0,life:e.type==='drop'?.65:e.type==='interrupt'?.56:.24})
+   if(e.type==='score'){
+     const previous=s.fx.findLast(f=>f.type==='score'&&f.id===e.id&&Math.sign(f.delta)===e.delta&&f.age<.25)
+     if(previous){previous.delta+=e.delta;previous.age=0}
+     else s.fx.push({...e,age:0,life:.82,still:reduced})
+     if(e.id===chosen&&e.delta>0){tone(620,720,.077,.05,'triangle');tone(850,970,.15,.056,'sine',.068)}
+     continue
+   }
    const me=e.id===chosen
    const phase=recovery?.phase
    drillEvent(recovery,e)

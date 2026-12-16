@@ -133,3 +133,6 @@ h2{text-align:center;font-weight:1000;font-size:clamp(24px,4.1vh,38px);letter-sp
 #edgeCue[data-mode=ready]{background:#ffdf7e;color:#272438;border-color:#fff5c7}
 #edgeCue[data-mode=returning]{border-color:#8cf4d2;color:#c7fff0}
 @media (pointer:coarse){#edgeCue{bottom:max(22%,66px)}}
+
+.stat.gain> b{color:#fff8bd;text-shadow:0 0 9px #e8a233,0 2px #32293c}
+.stat.loss> b{color:#ffb8c9}
