@@ -1,4 +1,4 @@
-import {CAST,clamp,sat,ease,radius,decks,edges,FLOOR,W,H} from './match.mjs'
+import {CAST,clamp,sat,chargePower,ease,radius,decks,edges,FLOOR,W,H} from './match.mjs'
 const TAU=Math.PI*2, ink='#282536',teak='#452b32'
 let c
 function fill(color,outline,width){
@@ -373,9 +373,18 @@ function fighter(p,s){
    })
  })
  if(k==='hammer')local(p.x,p.y,0,a.dir,1,()=>hammer(t,scale,p.id));
- if(k==='wind'&&t>.13){
-   const r=sat((t-.15)/.52)
-   rect(p.x-30,p.y+9,60,7,ink);rect(p.x-28,p.y+11,56*r,3,r>=1?'#fff8cb':'#ffbd3d')
+ if(k==='wind'&&chargePower(t)>0){
+   const q=chargePower(t),rdy=q===1
+   const focus=p.id===s.player
+   fade(focus||rdy?1:.68,()=>{
+     ellipse(p.x,p.y+2,34+7*q,7,null,rdy?'#fff2b0':'#ffd761',rdy?3:1.7)
+     rect(p.x-28,p.y+10,56,6,'#2b2939')
+     rect(p.x-27,p.y+11,54*q,4,rdy?'#fffbd9':'#ffbd3d')
+     if(rdy){
+       star(p.x+p.dir*41,p.y-16,focus?9:6,'#fff0a4',.22)
+       star(p.x-p.dir*32,p.y-8,5,'#ffdaa0')
+     }
+   })
  }
 }
 function tag(s,p){
@@ -416,13 +425,26 @@ export function fx(ctx,e){
    for(const i of [-2,-1,1,2])fade(1-u,()=>ellipse(x+i*11*(1+u),e.y-12*u,9-4*u,6,'#fff1bbbd'))
  }
 }
+function launchStreak(p,e){
+ if(!p||p.removed||p.respawn||!p.ball||p.vx*e.dir<=0)return
+ const u=sat(e.age/e.life),dx=(p.x-e.x)*e.dir
+ if(dx<9)return
+ const t=Math.min(118,dx)
+ fade((1-u)*.83,()=>{
+   for(const [dy,fac,width,col] of [[0,1,5,'#fff0ab'],[-14,.75,3,CAST[p.id].light],[12,.60,2,'#ffca64']]){
+     const y=p.y-30+dy, x=p.x-e.dir*19
+     line(x-e.dir*(t*fac),y+6,x,y,col,width)
+   }
+ })
+}
 export function ring(ctx,s,shake){
  use(ctx);c.save()
  if(shake)c.translate(Math.sin(s.elapsed*326)*s.shake,Math.sin(s.elapsed*486)*s.shake*.65)
  drawDeck(ctx,s)
  const shown=s.all.filter(p=>!p.respawn&&!p.removed)
+ for(const e of s.fx)if(e.type==='launch-streak')launchStreak(shown.find(p=>p.id===e.id),e)
  for(const p of [...shown].reverse())fighter(p,s)
- for(const e of s.fx)fx(ctx,e)
+ for(const e of s.fx)if(e.type!=='launch-streak')fx(ctx,e)
  for(const p of [...shown].reverse())tag(s,p)
  c.restore()
 }

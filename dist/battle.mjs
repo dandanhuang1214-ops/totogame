@@ -1,4 +1,4 @@
-import {match,step,DT,CAST,queue,edges,sat,W,H,FLOOR,startPressure} from './match.mjs'
+import {match,step,DT,CAST,queue,edges,chargePower,W,H,FLOOR,startPressure} from './match.mjs'
 import {backdrop,scenery,mascot,ring} from './paint.mjs'
 const $=s=>document.getElementById(s),world=$('world'),c=world.getContext('2d')
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -101,7 +101,7 @@ function describe(p){
  if(p.respawn)return '掉落 · 等待回场'
  if(p.stop>0)return '命中停顿 '+Math.round(p.stop*1000)+' ms'
  if(p.stun>0)return '受击僵直 '+Math.round(p.stun*1000)+' ms'
- if(a?.kind==='wind')return a.t<.17?'预备':'收腹蓄力 '+Math.round(sat((a.t-.17)/.5)*100)+'%'
+ if(a?.kind==='wind')return a.ready?'满蓄 · 松开 J':chargePower(a.t)===0?'预备':'收腹蓄力 '+Math.min(99,Math.round(chargePower(a.t)*100))+'%'
  if(a?.kind==='jab')return a.side===1?'左拳':'右拳'
  if(a?.kind==='belly')return '肚顶'
  if(a)return a.kind==='rescue'?'空中回台':qName()
@@ -141,16 +141,23 @@ function events(){
  for(const e of s.events){
    if(['swing','hit','interrupt','jump','land','drop'].includes(e.type))s.fx.push({...e,age:0,life:e.type==='drop'?.65:e.type==='interrupt'?.56:.24})
    const me=e.id===chosen
+   if(e.type==='charge-ready'&&me){
+     tone(660,740,.066,.038,'triangle');tone(880,990,.09,.050,'sine',.055)
+   }
+   if(e.type==='hit'&&e.kind==='belly'&&e.power>=.62&&!reduced){
+     s.fx.push({...e,type:'launch-streak',age:0,life:.32})
+   }
    if(e.type==='interrupt'&&me){tell('蓄力被打断',.9);tone(285,155,.11,.045,'triangle')}
    if(e.type==='hit'){
      const loud=e.kind!=='jab'&&e.kind!=='echo'
      const vol=me||e.by===chosen?.15:.046
      tone(loud?149:205,51,loud?.27:.17,vol);tone(loud?690:1020,218,.074,vol*.58,'triangle')
+     if(!s.practice&&e.by===chosen&&e.kind==='belly'&&e.power===1)tell('满蓄击飞！',.60)
      if(s.practice&&e.by===chosen){
        const a=s.all[0]
        const move=e.kind==='jab'?(a.prevHand===1?'左拳':'右拳'):e.kind==='belly'?'肚顶':e.kind==='relay'?'连撞':e.kind==='echo'?'残影补拳':qName()
        const stun=e.kind==='jab'||e.kind==='echo'?120:e.kind==='relay'?150:e.kind==='hammer'?250:220
-       tell(e.kind==='belly'?move+' · 蓄力 '+Math.round(e.power*100)+'% · 膨胀 +'+e.growth+' · '+(e.power>.9?'满蓄击飞':'击退'):move+' · 僵直 '+stun+'ms'+(e.escape?' · 保护 450ms':''),1.1)
+       tell(e.kind==='belly'?move+' · 蓄力 '+Math.round(e.power*100)+'% · 膨胀 +'+e.growth+' · '+(e.power===1?'满蓄击飞':'击退'):move+' · 僵直 '+stun+'ms'+(e.escape?' · 保护 450ms':''),1.1)
      }else if(e.escape&&me)tell('连击保护 · 可脱身',.64)
    }
    if(e.type==='swing'&&me&&!e.connected){tone(410,86,.12,.04,'triangle');if(s.practice)tell('挥空',.68)}
@@ -178,6 +185,7 @@ function start(practice=false){
  $('speed').classList.remove('active');$('speed').textContent='慢放 ×¼'
  for(const id of ['lobby','tools','overlay'])display(id,false)
  display('hud',true);display('lab',practice);display('labState',practice)
+ if(practice)tell('轻点 J 出拳 · 按到金圈再松开 · T 试打断',4)
  scoreboard();hud();last=performance.now();document.activeElement?.blur()
 }
 function homeScreen(){

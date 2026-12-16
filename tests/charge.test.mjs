@@ -44,3 +44,20 @@ for(const dir of [-1,1]){
  assert.ok(p.x>d.x);assert.equal(d.x,585)
 }
 console.log('PASS: both charge rewards, interrupt/failure separation, protection, body-block both ways, jumping over')
+
+{
+ const s=lab(),[p,d]=s.all;queue(p,'j');adv(s,.66,0,true)
+ assert.equal(s.events.filter(e=>e.type==='charge-ready').length,0)
+ adv(s,.02,0,true);adv(s,.4,0,true)
+ assert.equal(s.events.filter(e=>e.type==='charge-ready'&&e.id===p.id).length,1)
+ assert.ok(impact(s,d,p,'jab',-1))
+ queue(p,'release');adv(s,.7)
+ assert.equal(d.size,0)
+ assert.equal(s.events.filter(e=>e.type==='charge-ready').length,1)
+}
+{
+ const s=lab(),[p]=s.all;queue(p,'j');adv(s,.08,0,true);queue(p,'release');adv(s,.8)
+ assert.ok(s.events.some(e=>e.type==='hit'&&e.kind==='jab'))
+ assert.ok(!s.events.some(e=>e.type==='charge-ready'))
+}
+console.log('PASS: full-charge cue fires once and cannot outlive interruption')

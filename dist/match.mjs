@@ -8,6 +8,8 @@ export const CAST=[
 export const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 export const sat=x=>clamp(x,0,1)
 export const radius=p=>30*(1+p.size*.004)
+export const CHARGE_START=.17, CHARGE_SPAN=.50
+export const chargePower=t=>sat((t-CHARGE_START+1e-9)/CHARGE_SPAN)
 export const ease=x=>sat(x)**2*(3-2*sat(x))
 export function edges(s){
   const k=s.phase==='extra'?1+Math.min(1,s.extra/10)*1.54:sat((10-s.time)/10)
@@ -140,10 +142,12 @@ function act(s,p,input){
    a.t+=DT
    if(a.kind==='wind'){
      if((a.release||!input.held)&&a.t>=.055){
-       if(a.t<.17){
+       if(a.t<CHARGE_START){
          p.action={kind:'jab',t:a.t<.075?a.t:.075,dir:a.dir,side:p.hand}
          p.prevHand=p.hand;p.hand*=-1
-       }else p.action={kind:'belly',t:0,dir:a.dir,amount:sat((a.t-.17)/.5),wind:a.t}
+       }else p.action={kind:'belly',t:0,dir:a.dir,amount:chargePower(a.t),wind:a.t}
+     }else if(!a.ready&&chargePower(a.t)===1){
+       a.ready=true;emit(s,'charge-ready',p)
      }
    }else{
      const [at,end]=timing[a.kind]
