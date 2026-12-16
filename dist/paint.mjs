@@ -1,4 +1,5 @@
 import {CAST,clamp,sat,chargePower,ease,radius,decks,edges,FLOOR,W,H} from './match.mjs'
+import {edgeCue} from './edge-cue.mjs'
 const TAU=Math.PI*2, ink='#282536',teak='#452b32'
 let c
 function fill(color,outline,width){
@@ -387,17 +388,33 @@ function fighter(p,s){
    })
  }
 }
-function tag(s,p){
+function playerEdgeMarker(p,cue){
+ const x=clamp(p.x,39,W-39),y=clamp(p.y-28,113,H-73)
+ const k=cue.mode==='stunned'||cue.mode==='spent'?'#ffe8ad':'#fff2a0'
+ if(x===p.x){
+   const rr=radius(p)+11
+   ellipse(x,y,rr,rr*.96,null,ink,6)
+   ellipse(x,y,rr,rr*.96,null,k,2.7)
+ }else{
+   const dir=x>p.x?-1:1
+   polygon([[x+dir*22,y],[x-dir*8,y-15],[x-dir*8,y+15]],k,ink,4)
+ }
+ if(!cue.under){
+   const v=-cue.side,x=cue.edge,y=FLOOR-14
+   polygon([[x+v*29,y],[x+v*12,y-9],[x+v*12,y-4],[x,y-4],
+     [x,y+4],[x+v*12,y+4],[x+v*12,y+9]],k,ink,2.5)
+ }
+}
+function tag(s,p,cue){
  const me=p.id===s.player
  const x=clamp(p.x,42,W-42)
- const y=clamp(p.y-radius(p)*2.63-16,102,H-31)
- const msg=p.escape&&p.guard&&!p.stun?'保护':me?'你':CAST[p.id].name
+ const y=clamp(p.y-radius(p)*2.63-16,102,cue?H-102:H-31)
+ const msg=cue?'你':p.escape&&p.guard&&!p.stun?'保护':me?'你':CAST[p.id].name
  const w=msg.length*16+16
  c.beginPath();c.roundRect(x-w/2,y-12,w,23,9);fill(me?'#ffdf60':'#23343be8',ink,1.5)
  text(msg,x,y,15,me?ink:'#fff4d5',null)
  polygon([[x-5,y+12],[x+5,y+12],[x,y+18]],me?'#ffdf60':ink)
- if(me&&(p.x<edges(s)[0]||p.x>edges(s)[1])&&!p.ground&&(p.ready||p.id===3&&!p.cool))
-   text(p.ready?'E 回台':'Q 回弹',x,y-28,20)
+ if(cue&&(s.practice||cue.mode==='ready'||cue.mode==='stunned'))text(cue.tip,x,y-27,18,'#fff2b6')
 }
 export function fx(ctx,e){
  use(ctx)
@@ -445,6 +462,10 @@ export function ring(ctx,s,shake){
  for(const e of s.fx)if(e.type==='launch-streak')launchStreak(shown.find(p=>p.id===e.id),e)
  for(const p of [...shown].reverse())fighter(p,s)
  for(const e of s.fx)if(e.type!=='launch-streak')fx(ctx,e)
- for(const p of [...shown].reverse())tag(s,p)
+ for(const p of [...shown].reverse()){
+   const cue=edgeCue(s,p)
+   if(cue)playerEdgeMarker(p,cue)
+   tag(s,p,cue)
+ }
  c.restore()
 }

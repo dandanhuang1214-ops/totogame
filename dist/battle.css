@@ -125,3 +125,11 @@ h2{text-align:center;font-weight:1000;font-size:clamp(24px,4.1vh,38px);letter-sp
  #labState{font-size:12px}
 }
 @media(max-height:450px){#heading{top:4.6%}.ribbon{margin-top:.34em}h1{font-size:calc(var(--u)*7.7)}}
+
+#edgeCue{position:absolute;left:50%;bottom:max(12.2%,65px);transform:translateX(-50%);width:max-content;
+ max-width:94%;padding:.42em .88em;border:2px solid #ffe4a0;border-radius:12px;
+ background:#202b3bef;color:#fff0bf;font-size:clamp(14px,1.27vw,20px);
+ font-weight:900;text-align:center;pointer-events:none;box-shadow:0 3px #1b2738}
+#edgeCue[data-mode=ready]{background:#ffdf7e;color:#272438;border-color:#fff5c7}
+#edgeCue[data-mode=returning]{border-color:#8cf4d2;color:#c7fff0}
+@media (pointer:coarse){#edgeCue{bottom:max(22%,66px)}}

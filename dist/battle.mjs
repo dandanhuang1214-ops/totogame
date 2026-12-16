@@ -1,5 +1,6 @@
 import {match,step,DT,CAST,queue,chargePower,W,H,startPressure} from './match.mjs'
 import {backdrop,scenery,mascot,ring} from './paint.mjs'
+import {edgeCue} from './edge-cue.mjs'
 import {startRecoveryDrill,drillEvent,drillText} from './recovery-lab.mjs'
 const $=s=>document.getElementById(s),world=$('world'),c=world.getContext('2d')
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -112,6 +113,12 @@ function describe(p){
 }
 function hud(){
  const hero=s.all[0],time=$('time')
+ const warning=count>0||s.practice?null:edgeCue(s,hero),cue=$('edgeCue')
+ cue.hidden=!warning
+ if(warning){
+   cue.dataset.mode=warning.mode
+   write(cue,warning.pos+'　·　'+warning.tip)
+ }
  for(const p of s.all){
    const m=stats[p.id]
    write(m.score,p.score);write(m.percent,p.removed?'出局':p.respawn?Math.ceil(p.respawn*10)/10+'s':p.size+'%')
