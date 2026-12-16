@@ -139,8 +139,9 @@ function hud(){
 function tell(str,d=1.5){message=d;saying=str}
 function events(){
  for(const e of s.events){
-   if(['swing','hit','jump','land','drop'].includes(e.type))s.fx.push({...e,age:0,life:e.type==='drop'?.65:.24})
+   if(['swing','hit','interrupt','jump','land','drop'].includes(e.type))s.fx.push({...e,age:0,life:e.type==='drop'?.65:e.type==='interrupt'?.56:.24})
    const me=e.id===chosen
+   if(e.type==='interrupt'&&me){tell('蓄力被打断',.9);tone(285,155,.11,.045,'triangle')}
    if(e.type==='hit'){
      const loud=e.kind!=='jab'&&e.kind!=='echo'
      const vol=me||e.by===chosen?.15:.046
@@ -149,7 +150,7 @@ function events(){
        const a=s.all[0]
        const move=e.kind==='jab'?(a.prevHand===1?'左拳':'右拳'):e.kind==='belly'?'肚顶':e.kind==='relay'?'连撞':e.kind==='echo'?'残影补拳':qName()
        const stun=e.kind==='jab'||e.kind==='echo'?120:e.kind==='relay'?150:e.kind==='hammer'?250:220
-       tell(move+' · 僵直 '+stun+'ms'+(e.escape?' · 保护 450ms':''),1.1)
+       tell(e.kind==='belly'?move+' · 蓄力 '+Math.round(e.power*100)+'% · 膨胀 +'+e.growth+' · '+(e.power>.9?'满蓄击飞':'击退'):move+' · 僵直 '+stun+'ms'+(e.escape?' · 保护 450ms':''),1.1)
      }else if(e.escape&&me)tell('连击保护 · 可脱身',.64)
    }
    if(e.type==='swing'&&me&&!e.connected){tone(410,86,.12,.04,'triangle');if(s.practice)tell('挥空',.68)}
@@ -200,7 +201,7 @@ const how='<p><b>60 秒抢分</b>　击落对手得 1 分。离台后掉到下�
 function help(){dialog('玩法',how+'<p><a href="./training.html">打开经典四技能训练场</a></p>',[['知道了',resume]])}
 function pause(){
  if(!s||paused||s.phase==='done')return
- dialog(s.practice?'练习暂停':'对战暂停',s.practice?'<p>R 复位，F 模拟击飞，V 切换慢放，1–4 切换角色。</p><p>按 T 让陪练轮流出拳。第二击僵直结束后有 0.45 秒保护，空中按 E 可脱身。轻拳僵直 120 毫秒，肚顶 220 毫秒，大摆锤 250 毫秒。</p><p><a href="./training.html">经典四技能训练场</a></p>':how,
+ dialog(s.practice?'练习暂停':'对战暂停',s.practice?'<p>R 复位，F 模拟击飞，V 切换慢放，1–4 切换角色。</p><p>按 T 让陪练轮流出拳。第二击僵直结束后有 0.45 秒保护，空中按 E 可脱身。肚顶蓄得越久，击退越远，膨胀增量也越高；出手前受击会被打断。轻拳僵直 120 毫秒，肚顶 220 毫秒，大摆锤 250 毫秒。</p><p><a href="./training.html">经典四技能训练场</a></p>':how,
    [['继续',resume],['选角',homeScreen],[muted?'打开音效':'关闭音效',()=>{mute();resume()}]])
 }
 function end(){

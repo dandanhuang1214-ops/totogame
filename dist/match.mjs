@@ -71,6 +71,8 @@ export function impact(s,a,b,kind,dir,power=0,owner=a.id){
  if(!active(b)||b.guard>0||b.stop>0||b.stun>0)return false
  const light=kind==='jab'||kind==='echo',relay=kind==='relay',hammer=kind==='hammer'
  const force=light?1:relay?1.12:hammer?1.73:1.24+.53*power
+ const canceled=b.action&&(b.action.kind==='wind'||((b.action.kind==='belly'||b.action.kind==='hammer')&&!b.action.fired))?b.action.kind:null
+ const oldSize=b.size
  const growth=b.size/100
  const speed=(light?330:relay?375:hammer?622:420+power*216)*(1+1.52*growth)
  const freeze=light?.04:relay?.045:.07
@@ -88,7 +90,8 @@ export function impact(s,a,b,kind,dir,power=0,owner=a.id){
  b.last=owner;b.credit=3;b.spin=0;b.ball=!relay&&speed>=515?.48:0
  b.walk=0;b.land=0;b.rescueWait=.12+rand(s)*.2
  s.shake=Math.max(s.shake,light?2.5:5.5)
- emit(s,'hit',b,{by:owner,dir,kind,escape})
+ emit(s,'hit',b,{by:owner,dir,kind,escape,power,growth:b.size-oldSize,launchSpeed:speed})
+ if(canceled)emit(s,'interrupt',b,{kind:canceled})
  return true
 }
 const timing={jab:[.105,.265],belly:[.08,.39],hammer:[.43,.75],dash:[0,.155],cloud:[0,.2],rescue:[0,.17]}
@@ -206,15 +209,30 @@ function bot(s,p){
  if(p.x<l+43&&move<0||p.x>r-43&&move>0)move=0
  return {move,held:p.botCharge>0}
 }
+// Only intentional walking is stopped. Inertia from a confirmed hit is never
+// transferred by body contact; high-speed attack rebounds are handled in contacts().
+function walkStep(s,p,dx){
+ const dir=Math.sign(dx);let room=Math.abs(dx);
+ if(!dir)return 0;
+ for(const q of s.all){
+   if(q===p||!active(q)||q.ball>0||q.stun>0||q.action?.kind==='dash')continue;
+   const dy=Math.abs(q.y-p.y),gap=(q.x-p.x)*dir;
+   if(dy>39||gap<0||(gap===0&&dir!==(p.id<q.id?1:-1)))continue;
+   const space=Math.sqrt((radius(p)+radius(q))**2-dy**2);
+   room=Math.min(room,Math.max(0,gap-space));
+ }
+ return room*dir;
+}
 function moveActor(s,p,dir,platforms){
  const a=p.action,k=a?.kind,was=p.ground,old=p.y
  const free=!p.stun
  const target=free?dir*(p.ground?305:268)*(k==='wind'?.36:k==='jab'?.62:k==='hammer'?.06:k==='belly'?.2:1):0
  p.walk+=(target-p.walk)*(1-Math.exp(-DT*(p.ground?32:18)))
- let dx=p.walk+p.vx
- if(k==='dash')dx=865*a.dir
- if(k==='belly'&&a.t<.105)dx=a.dir*(211+148*a.amount)*(a.fired&&a.reach!=null?.22:1)
- p.x+=dx*DT;p.step+=Math.abs(p.walk)*DT*.052
+ const walk=walkStep(s,p,p.walk*DT)
+ let dx=walk+p.vx*DT
+ if(k==='dash')dx=865*a.dir*DT
+ if(k==='belly'&&a.t<.105)dx=DT*a.dir*(211+148*a.amount)*(a.fired&&a.reach!=null?.22:1)
+ p.x+=dx;p.step+=Math.abs(walk)*.052
  p.vx*=Math.exp(-DT*(p.ground?8.3:free?3.25:1.12))
  if(p.ground&&!platforms.some(([l,r,y])=>p.x>=l&&p.x<=r&&p.y===y))p.ground=false
  if(!p.ground){
@@ -246,12 +264,6 @@ function contacts(s){
        continue
      }
    }
-   if(Math.abs(dy)>39||a.stun||b.stun||a.action?.kind==='dash'||b.action?.kind==='dash')continue
-   // Soft separation keeps feet distinct without shoving idle characters over the edge.
-   const push=Math.min(1.45,overlap*.25)*sign
-   const [l,r]=edges(s)
-   if(!a.ground||a.x-push>=l&&a.x-push<=r)a.x-=push
-   if(!b.ground||b.x+push>=l&&b.x+push<=r)b.x+=push
  }
 }
 const timers=['guard','stun','combo','ball','hurt','land','cool','coyote','trail','credit','rescueWait']

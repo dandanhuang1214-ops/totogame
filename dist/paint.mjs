@@ -268,7 +268,7 @@ export function drawDeck(ctx,s){
 function pose(p,s){
  const a=p.action||{},t=a.t||0,k=a.kind
  const pre=k==='wind'?t:k==='belly'?a.wind:0
- const tension=pre?ease(pre/.12)*(k==='belly'?1-ease(t/.08):1):k==='jab'?ease(t/.065)*(1-ease((t-.065)/.04)):0
+ const tension=pre?(.46*ease(pre/.13)+.54*ease((pre-.13)/.54))*(k==='belly'?1-ease(t/.08):1):k==='jab'?ease(t/.065)*(1-ease((t-.065)/.04)):0
  const jab=k==='jab'?ease((t-.062)/.043)*(1-ease((t-.122)/.139)):0
  const belly=k==='belly'?ease(t/.08)*(1-ease((t-.12)/.265)):0
  const slam=k==='hammer'?ease(t/.43)*(1-ease((t-.43)/.23)):0
@@ -277,10 +277,10 @@ function pose(p,s){
  const walk=p.ground?Math.min(1,Math.abs(p.walk)/250):0
  const bob=walk*Math.abs(Math.sin(p.step))*5
  const air=p.ground?0:clamp(p.vy/500,-1,1)
- const squish=land*.18+tension*(.14+.13*sat(pre/.63))+dash*.17+slam*.1
- const sx=1+squish*.84+belly*.37+jab*.07-hurt*.22,sy=1-squish-belly*.08+hurt*.17-air*.05
+ const squish=land*.18+tension*.10+dash*.17+slam*.065
+ const sx=1+squish*.60+belly*.18+jab*.07-hurt*.22,sy=1-squish-belly*.08+hurt*.17-air*.05
  const scale=radius(p)/45
- const tilt=-tension*.18-.24*belly+.11*jab+walk*.12+hurt*.32*p.hitDir*p.dir
+ const tilt=-tension*.18-.14*belly+.11*jab+walk*.12+hurt*.32*p.hitDir*p.dir
  // Shorten the reach before contact so a point-blank strike never jumps backwards on the hit frame.
  let reach=a.reach??100
  if(!a.fired&&(jab||belly)){
@@ -290,18 +290,31 @@ function pose(p,s){
      reach=Math.min(reach,(d-radius(target)*.79)/scale)
    }
  }
- const xOffset=scale*(jab*8+clamp(reach-59,-10,32)*belly-11*tension)
+ const xOffset=scale*(jab*8+clamp(reach-59,-10,32)*belly-17*tension-7*slam)
  return {a,t,k,pre,tension,jab,belly,slam,dash,hurt,walk,bob,air,sx,sy,scale,tilt,xOffset,reach}
 }
-function hammer(t){
- const u=ease((t-.32)/.11),end=ease((t-.49)/.24)
- const angle=-1.8+1.72*u+.72*end
- if(t<.43)fade(.24+.3*u,()=>{path('M0 -21 Q75 -100 171 -27 Q85 6 0 -21','#ffe055','#fffbd0',3)})
- local(0,-25,angle,.5+.5*ease(t/.19)-.96*end,.5+.5*ease(t/.19)-.96*end,()=>{
-   line(15,0,117,0,ink,13);line(15,0,117,0,'#f09642',7)
-   rect(94,-36,54,72,ink);rect(98,-32,46,64,'#ff784e')
-   for(const y of [-32,25])rect(99,y,44,7,'#ffda70')
-   star(121,0,15,'#fff19c')
+function hammer(t,scale,id){
+ const lift=ease(t/.30), swing=ease((t-.32)/.11), end=ease((t-.46)/.25)
+ const angle=-2.47+.29*lift+2.07*swing+.56*end
+ if(t<.43){
+   const x=172,progress=ease(t/.43)
+   line(6,-4,x,-4,'#ffda6d75',6)
+   line(6,-4,6+(x-6)*progress,-4,'#fff4bb',4)
+   line(x,-10,x,3,'#ffefb1',3)
+ }
+ if(t>.32&&t<.56)fade((1-end)*swing,()=>path('M 23 -67 Q 101 -107 170 -40 Q 131 -70 53 -48 Z','#ffe2a47c'))
+ if(t>=.72)return
+ fade(1-.52*end,()=>{
+   const hx=-5*scale,hy=-44*scale
+   local(hx,hy,angle,1,1,()=>{
+     const shaft=67+26*swing
+     line(0,0,shaft+7,0,ink,10);line(0,0,shaft+7,0,'#ecad58',5)
+     paw(10,0,.66,id);paw(25,0,.63,id,true)
+     local(shaft,0,0,1,1,()=>{
+       c.beginPath();c.roundRect(-11,-20,27,40,6);fill('#f78455',ink,3.5)
+       line(-6,-13,11,-13,'#ffda84',3);line(-6,13,11,13,'#ffda84',3)
+     })
+   })
  })
 }
 function fighter(p,s){
@@ -335,12 +348,11 @@ function fighter(p,s){
    line(x,p.y-11-i*11,x-(k==='dash'?p.dir:p.hitDir)*(30+i%2*33),p.y-11-i*11,'#ffffcabc',3)
  }
  local(p.x,p.y,0,p.dir,1,()=>{
-   if(k==='hammer')hammer(t)
    local(v.xOffset,-(42*v.sy+v.bob)*scale,p.spin*p.dir+v.tilt,scale,scale,()=>{
      const cycle=Math.sin(p.step)*walk
      for(const i of [-1,1]){
        const leg=i*cycle
-       ellipse(i*(21+air*3)+leg*9,42*v.sy-7-Math.max(0,leg)*9-Math.abs(air)*4,15,8,CAST[p.id].shade,ink,3,-.16*i+leg*.28)
+       ellipse(i*(21+air*3)+leg*9-v.xOffset/scale,42*v.sy-7-Math.max(0,leg)*9-Math.abs(air)*4,15,8,CAST[p.id].shade,ink,3,-.16*i+leg*.28)
      }
      const front=a.side===-1
      const push=(far)=>{
@@ -348,7 +360,7 @@ function fighter(p,s){
        const home=far?-39:37
        const end=clamp(v.reach-23,41,79)
        const px=home+(strike?(end-home)*reach-12*tension:far?0:-33*jab)
-       const py=14-17*reach+(far?cycle*7:-cycle*7)-belly*13-hurt*15
+       const py=14-17*reach-8*tension+(far?cycle*7:-cycle*7)-belly*13-hurt*15
        if(reach>.3){
          line(31,py+6,px,py,ink,22);line(31,py+6,px,py,CAST[p.id].color,16)
        }
@@ -360,6 +372,7 @@ function fighter(p,s){
      if(a.side)push(false);else paw(37-61*belly,15-cycle*8+12*belly,1,p.id)
    })
  })
+ if(k==='hammer')local(p.x,p.y,0,a.dir,1,()=>hammer(t,scale,p.id));
  if(k==='wind'&&t>.13){
    const r=sat((t-.15)/.52)
    rect(p.x-30,p.y+9,60,7,ink);rect(p.x-28,p.y+11,56*r,3,r>=1?'#fff8cb':'#ffbd3d')
@@ -380,7 +393,9 @@ function tag(s,p){
 export function fx(ctx,e){
  use(ctx)
  const u=sat(e.age/e.life),x=clamp(e.x,15,1185),y=e.y-28
- if(e.type==='hit'){
+ if(e.type==='interrupt'){
+   fade(1-u,()=>text('打断！',x,y-56-24*u,21,'#ffe6a8'));
+ }else if(e.type==='hit'){
    fade(1-u,()=>{
      const px=x-e.dir*22
      for(let i=0;i<9;i++){
