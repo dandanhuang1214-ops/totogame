@@ -1,10 +1,11 @@
-import {match,step,DT,CAST,queue,edges,chargePower,W,H,FLOOR,startPressure} from './match.mjs'
+import {match,step,DT,CAST,queue,chargePower,W,H,startPressure} from './match.mjs'
 import {backdrop,scenery,mascot,ring} from './paint.mjs'
+import {startRecoveryDrill,drillEvent,drillText} from './recovery-lab.mjs'
 const $=s=>document.getElementById(s),world=$('world'),c=world.getContext('2d')
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
 const home=backdrop(true),arena=backdrop(false)
 let chosen=0,s=null,paused=false,slow=false,count=0,carry=0,last=0,clock=0,banner=0,saying='',message=0
-let muted=false,ac=null
+let muted=false,ac=null,recovery=null,nextSide=1
 try{muted=localStorage.getItem('toto-sound')==='off'}catch{}
 const held=new Map(),touch=new Map()
 const qName=()=>CAST[chosen].skill
@@ -130,9 +131,9 @@ function hud(){
    const dummy=s.all[1],target=dummy.stop?'顿帧':dummy.stun?'僵直 '+Math.round(dummy.stun*1000)+'ms':dummy.escape?'保护中':dummy.respawn?'回场中':'自由'
    const protection=hero.escape&&hero.guard>0?(hero.stun?'随后保护 ':'保护 ')+Math.round((hero.guard-hero.stun)*1000)+'ms':''
    const status=describe(hero),feedback=protection||(message>0?saying:CAST[dummy.id].name+' '+target)
-   write($('labState'),feedback.startsWith(status)?feedback:status+'　·　'+feedback)
+   write($('labState'),recovery?drillText(recovery,count):feedback.startsWith(status)?feedback:status+'　·　'+feedback)
  }
- let call=count>0?String(Math.ceil(count)):hero.removed?'加时观战':hero.respawn?'回场 '+(Math.ceil(hero.respawn*10)/10).toFixed(1)+'s':banner>0?'开打！':''
+ let call=count>0?String(Math.ceil(count)):hero.removed?'加时观战':hero.respawn?'回场 '+(Math.ceil(hero.respawn*10)/10).toFixed(1)+'s':banner>0&&!recovery?'开打！':''
  $('call').classList.toggle('small',hero.removed||!!hero.respawn);write($('call'),call)
  write($('news'),s.practice?'':message>0?saying:extra?'加时决战 · 掉落即出局':s.time<=10?'台面正在收缩！':'')
 }
@@ -141,6 +142,11 @@ function events(){
  for(const e of s.events){
    if(['swing','hit','interrupt','jump','land','drop'].includes(e.type))s.fx.push({...e,age:0,life:e.type==='drop'?.65:e.type==='interrupt'?.56:.24})
    const me=e.id===chosen
+   const phase=recovery?.phase
+   drillEvent(recovery,e)
+   if(phase==='flight'&&recovery.phase==='landed'){
+     tone(554,660,.11,.063,'triangle');tone(820,960,.18,.06,'sine',.075)
+   }
    if(e.type==='charge-ready'&&me){
      tone(660,740,.066,.038,'triangle');tone(880,990,.09,.050,'sine',.055)
    }
@@ -181,7 +187,7 @@ function clearKeys(){
 function display(id,on){$(id).hidden=!on}
 function start(practice=false){
  unlock();pop();clearKeys()
- s=match(chosen,practice);count=practice?0:3;banner=0;carry=0;message=0;paused=false;slow=false
+ recovery=null;s=match(chosen,practice);count=practice?0:3;banner=0;carry=0;message=0;paused=false;slow=false
  $('speed').classList.remove('active');$('speed').textContent='慢放 ×¼'
  for(const id of ['lobby','tools','overlay'])display(id,false)
  display('hud',true);display('lab',practice);display('labState',practice)
@@ -189,7 +195,7 @@ function start(practice=false){
  scoreboard();hud();last=performance.now();document.activeElement?.blur()
 }
 function homeScreen(){
- clearKeys();s=null;paused=false;carry=0;display('overlay',false);display('hud',false)
+ clearKeys();s=null;recovery=null;nextSide=1;paused=false;carry=0;display('overlay',false);display('hud',false)
  display('lobby',true);display('tools',true);select(chosen)
 }
 function dialog(title,html,actions){
@@ -209,7 +215,7 @@ const how='<p><b>60 秒抢分</b>　击落对手得 1 分。离台后掉到下�
 function help(){dialog('玩法',how+'<p><a href="./training.html">打开经典四技能训练场</a></p>',[['知道了',resume]])}
 function pause(){
  if(!s||paused||s.phase==='done')return
- dialog(s.practice?'练习暂停':'对战暂停',s.practice?'<p>R 复位，F 模拟击飞，V 切换慢放，1–4 切换角色。</p><p>按 T 让陪练轮流出拳。第二击僵直结束后有 0.45 秒保护，空中按 E 可脱身。肚顶蓄得越久，击退越远，膨胀增量也越高；出手前受击会被打断。轻拳僵直 120 毫秒，肚顶 220 毫秒，大摆锤 250 毫秒。</p><p><a href="./training.html">经典四技能训练场</a></p>':how,
+ dialog(s.practice?'练习暂停':'对战暂停',s.practice?'<p>R 恢复自由练习，F 练习贴边回台（左右轮换），V 切换慢放，1–4 切换角色。</p><p>按 T 让陪练轮流出拳。第二击僵直结束后有 0.45 秒保护，空中按 E 可脱身。肚顶蓄得越久，击退越远，膨胀增量也越高；出手前受击会被打断。轻拳僵直 120 毫秒，肚顶 220 毫秒，大摆锤 250 毫秒。</p><p><a href="./training.html">经典四技能训练场</a></p>':how,
    [['继续',resume],['选角',homeScreen],[muted?'打开音效':'关闭音效',()=>{mute();resume()}]])
 }
 function end(){
@@ -228,9 +234,9 @@ function reset(){
  const keep=slow;start(true);if(keep)changeSpeed()
 }
 function launch(){
- reset();const p=s.all[0],[,r]=edges(s)
- Object.assign(p,{x:r+9,y:FLOOR-94,vx:120,vy:-98,ground:false,coyote:0,dir:-1})
- tell('按 E 回台'+(chosen===3?' 或 Q 回弹':''),1.2)
+ reset();recovery=startRecoveryDrill(s,nextSide)
+ nextSide=-nextSide
+ count=1.15;banner=0;hud()
 }
 function changeSpeed(){
  slow=!slow;$('speed').classList.toggle('active',slow);$('speed').textContent=slow?'恢复 ×1':'慢放 ×¼'
