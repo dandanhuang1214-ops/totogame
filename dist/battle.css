@@ -143,3 +143,7 @@ h2{text-align:center;font-weight:1000;font-size:clamp(24px,4.1vh,38px);letter-sp
  border-radius:8px;padding:.22em .42em;cursor:pointer}
 #arenaMap:focus-visible{outline:3px solid #ffec85;outline-offset:2px}
 #buildStamp{opacity:.8;font-family:ui-monospace,monospace}
+
+#burstPick{font-size:clamp(12px,1.06vw,16px);display:flex;align-items:center;justify-content:center;
+ gap:.28em;color:#fff2c4;text-shadow:0 2px #213744;font-weight:750}
+#burstMode{accent-color:#ffd369}

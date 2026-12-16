@@ -27,14 +27,14 @@ export function decks(s){
 const actor=(id,x)=>({
  id,x,y:FLOOR,dir:x<600?1:-1,vx:0,vy:0,walk:0,ground:true,ready:true,
  score:0,size:0,last:-1,credit:0,respawn:0,removed:false,escape:false,
- stop:0,stun:0,guard:0,hits:0,combo:0,ball:0,hitDir:1,hurt:0,land:0,cool:0,
+ stop:0,stun:0,guard:0,hits:0,combo:0,ball:0,hitDir:1,hurt:0,stamp:0,land:0,cool:0,
  action:null,hand:1,prevHand:0,ghost:null,coyote:.07,trail:0,spin:0,step:0,
  think:0,botTarget:-1,botCharge:0,attackWait:0,rescueWait:0,anim:0,buffer:{}
 })
-export function match(player=0,practice=false,seed=(Math.random()*4294967295)>>>0,layout='classic'){
+export function match(player=0,practice=false,seed=(Math.random()*4294967295)>>>0,layout='classic',burst=false){
  const ids=[player,...[0,1,2,3].filter(i=>i!==player)]
  const all=ids.map((id,i)=>actor(id,(practice?[503,585,825,272]:[425,765,255,945])[i]))
- return {player,practice,all,layout:layout==='center'?'center':'classic',phase:practice?'practice':'fight',time:60,extra:0,elapsed:0,
+ return {player,practice,all,burst,layout:layout==='center'?'center':'classic',phase:practice?'practice':'fight',time:60,extra:0,elapsed:0,
    winner:-1,events:[],seed,shake:0,chain:0,fx:[],replays:0}
 }
 function rand(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
@@ -83,8 +83,9 @@ export function impact(s,a,b,kind,dir,power=0,owner=a.id){
  const force=light?1:relay?1.12:hammer?1.73:1.24+.53*power
  const canceled=b.action&&(b.action.kind==='wind'||((b.action.kind==='belly'||b.action.kind==='hammer')&&!b.action.fired))?b.action.kind:null
  const oldSize=b.size
- const growth=b.size/100
- const speed=(light?330:relay?375:hammer?622:420+power*216)*(1+1.52*growth)
+ const growth=b.size/100,burst=!!s.burst&&oldSize===100&&!relay
+ const normalSpeed=(light?330:relay?375:hammer?622:420+power*216)*(1+1.52*growth)
+ const speed=burst?Math.max(1780,normalSpeed):normalSpeed
  const freeze=light?.04:relay?.045:.07
  b.stop=freeze
  b.stun=light?.12:relay?.15:hammer?.25:.22
@@ -94,13 +95,14 @@ export function impact(s,a,b,kind,dir,power=0,owner=a.id){
  b.guard=b.stun+(escape?.45:.055)
  if(escape){b.hits=0;b.combo=0}
  b.escape=escape
- b.vx=dir*speed;b.vy=-(light?161:236)*Math.sqrt(force)*(1+growth*.44)
+ b.vx=dir*speed;b.vy=burst?-98:-(light?161:236)*Math.sqrt(force)*(1+growth*.44)
+ if(burst)b.stamp=1.1
  b.size=Math.min(100,b.size+(light?16:relay?18:hammer?31:Math.round(21+12*power)))
  b.ground=false;b.coyote=0;b.action=null;b.botCharge=0;b.hurt=.22;b.hitDir=dir
  b.last=owner;b.credit=3;b.spin=0;b.ball=!relay&&speed>=515?.48:0
  b.walk=0;b.land=0;b.rescueWait=.12+rand(s)*.2
  s.shake=Math.max(s.shake,light?2.5:5.5)
- emit(s,'hit',b,{by:owner,dir,kind,escape,power,growth:b.size-oldSize,launchSpeed:speed})
+ emit(s,'hit',b,{by:owner,dir,kind,escape,power,burst,growth:b.size-oldSize,launchSpeed:speed})
  if(canceled)emit(s,'interrupt',b,{kind:canceled})
  return true
 }
@@ -280,7 +282,7 @@ function contacts(s){
    }
  }
 }
-const timers=['guard','stun','combo','ball','hurt','land','cool','coyote','trail','credit','rescueWait']
+const timers=['guard','stun','combo','ball','hurt','stamp','land','cool','coyote','trail','credit','rescueWait']
 export function step(s,input={move:0,held:false},auto=false){
  if(s.phase==='done')return
  s.elapsed+=DT;s.shake*=.91

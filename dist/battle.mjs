@@ -1,4 +1,4 @@
-import {match,step,DT,CAST,queue,chargePower,W,H,OPENING_CUE,startPressure} from './match.mjs'
+import {match,step,DT,CAST,queue,edges,chargePower,W,H,OPENING_CUE,startPressure} from './match.mjs'
 import {backdrop,scenery,mascot,ring} from './paint.mjs'
 import {edgeCue} from './edge-cue.mjs'
 import {startRecoveryDrill,drillEvent,drillText} from './recovery-lab.mjs'
@@ -174,6 +174,11 @@ function events(){
    }
    if(e.type==='interrupt'&&me){tell('蓄力被打断',.9);tone(285,155,.11,.045,'triangle')}
    if(e.type==='hit'){
+     if(e.burst){
+       if(me||e.by===chosen)s.fx.push({...e,type:'burst-card',age:0,life:.58})
+       if(!reduced)s.fx.push({...e,type:'launch-streak',age:0,life:.33})
+       tone(190,52,.19,.13,'triangle')
+     }
      const loud=e.kind!=='jab'&&e.kind!=='echo'
      const vol=me||e.by===chosen?.15:.046
      tone(loud?149:205,51,loud?.27:.17,vol);tone(loud?690:1020,218,.074,vol*.58,'triangle')
@@ -184,6 +189,7 @@ function events(){
        const stun=e.kind==='jab'||e.kind==='echo'?120:e.kind==='relay'?150:e.kind==='hammer'?250:220
        tell(e.kind==='belly'?move+' · 蓄力 '+Math.round(e.power*100)+'% · 膨胀 +'+e.growth+' · '+(e.power===1?'满蓄击飞':'击退'):move+' · 僵直 '+stun+'ms'+(e.escape?' · 保护 450ms':''),1.1)
      }else if(e.escape&&me)tell('连击保护 · 可脱身',.64)
+     if(e.burst)tell('100%！'+CAST[e.id].name+' 被打飞',.95)
    }
    if(e.type==='swing'&&me&&!e.connected){tone(410,86,.12,.04,'triangle');if(s.practice)tell('挥空',.68)}
    if(e.type==='skill'&&me)tone(260,630,.22,.08,'triangle')
@@ -206,10 +212,10 @@ function clearKeys(){
 function display(id,on){$(id).hidden=!on}
 function start(practice=false){
  unlock();pop();clearKeys()
- recovery=null;s=match(chosen,practice,undefined,$('arenaMap').value);count=practice?0:3;banner=0;carry=0;message=0;paused=false;slow=false
+ recovery=null;s=match(chosen,practice,undefined,$('arenaMap').value,$('burstMode').checked);count=practice?0:3;banner=0;carry=0;message=0;paused=false;slow=false
  $('speed').classList.remove('active');$('speed').textContent='慢放 ×¼'
  for(const id of ['lobby','tools','overlay'])display(id,false)
- display('hud',true);display('lab',practice);display('labState',practice)
+ display('hud',true);display('lab',practice);display('labState',practice);display('burstTarget',practice&&s.burst)
  if(practice)tell(s.layout==='center'?'中央跳台：按 T 进入夹击站位，再按空格向上撤':'轻点 J 出拳 · 按到金圈再松开 · T 试打断',4)
  scoreboard();hud();last=performance.now();document.activeElement?.blur()
 }
@@ -267,6 +273,16 @@ function pressure(){
  tell(s.layout==='center'?'两侧轮流出拳 · 按空格跳上中台':'两侧轮流出拳 · 试试按 E 脱身',1.42)
 }
 $('pressure').onclick=pressure
+function setupBurstTarget(){
+ if(!s?.practice||!s.burst)return
+ reset()
+ const [p,b,c,d]=s.all,[,right]=edges(s)
+ Object.assign(p,{x:right-220,dir:1})
+ Object.assign(b,{x:right-135,dir:-1,size:100})
+ c.removed=d.removed=true
+ tell('陪练已满胀 · 点 J 看击飞和拳印',3)
+}
+$('burstTarget').onclick=setupBurstTarget
 const controls={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',Space:'jump',KeyJ:'j',KeyE:'e',KeyQ:'q'}
 function press(k,token){
  if(!s||paused||count>0||s.phase==='done'||!k)return
@@ -300,6 +316,7 @@ window.addEventListener('keydown',e=>{
    if(code==='KeyV')changeSpeed()
    if(code==='KeyF')launch()
    if(code==='KeyT')pressure()
+   if(code==='KeyB')setupBurstTarget()
    if(digit){select(+digit[1]-1);reset()}
  }
  press(controls[code],code)

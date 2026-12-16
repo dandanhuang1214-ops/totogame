@@ -348,6 +348,14 @@ function hammer(t,scale,id){
    })
  })
 }
+function gloveStamp(x,y,k,alpha=1){
+ fade(alpha,()=>local(x,y,-.22,k,k,()=>{
+   const col='#df456c'
+   ellipse(0,4,12,7,'#ff86a7',col,1.8)
+   for(const [dx,dy] of [[-9,-1],[-4,-6],[2,-7],[8,-4]])
+     ellipse(dx,dy,3.7,4.1,'#ffb2bd',col,1.4)
+ }))
+}
 function fighter(p,s){
  const v=pose(p,s),{scale,walk,air,t,k,a,jab,tension,belly,hurt}=v
  const inv=p.guard>0&&p.stun===0
@@ -401,6 +409,7 @@ function fighter(p,s){
      const face=hurt>.05?'ouch':k==='wind'||jab||belly||v.slam?'focus':(p.anim+p.id)%4.2<.08?'blink':'idle'
      local(0,0,0,v.sx,v.sy,()=>bean(p.id,face,Math.max(0,5*v.dash+7*hurt+6*belly+v.bob),6+jab*3,p.stop>0&&hurt>.7,belly))
      if(a.side)push(false);else paw(37-61*belly,15-cycle*8+12*belly,1,p.id)
+     if(p.stamp>0)gloveStamp(25,9,.78,sat(p.stamp*3))
    })
  })
  if(k==='hammer')local(p.x,p.y,0,a.dir,1,()=>hammer(t,scale,p.id));
@@ -495,6 +504,14 @@ function launchStreak(p,e){
    }
  })
 }
+function burstPortrait(e,s){
+ const u=sat(e.age/e.life),x=s.all[0].x<W/2?W-220:220,y=136
+ fade(sat((1-u)*5),()=>{
+   c.beginPath();c.roundRect(x-98,y,196,136,17);fill('#263748ef','#fff0a5',3)
+   text('满胀击飞！',x,y+22,19,'#fff0a5',null)
+   local(x,y+90,0,1,1,()=>{bean(e.id,'ouch',0,0,false);gloveStamp(25,10,1)})
+ })
+}
 export function ring(ctx,s,shake,intro=false){
  use(ctx);c.save()
  if(shake)c.translate(Math.sin(s.elapsed*326)*s.shake,Math.sin(s.elapsed*486)*s.shake*.65)
@@ -515,5 +532,7 @@ export function ring(ctx,s,shake,intro=false){
  }
  if(hero)text('你在这里',clamp(hero.x,65,W-65),clamp(hero.y-radius(hero)*2.63-48,114,H-100),21,'#fff1a3')
  for(const e of s.fx)if(e.type==='score')fx(ctx,{...e,player:s.player})
+ const portrait=s.fx.findLast(e=>e.type==='burst-card')
+ if(portrait)burstPortrait(portrait,s)
  c.restore()
 }
