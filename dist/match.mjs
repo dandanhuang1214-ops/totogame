@@ -9,6 +9,7 @@ export const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 export const sat=x=>clamp(x,0,1)
 export const radius=p=>30*(1+p.size*.004)
 export const OPENING_CUE=1.10
+const BURST_RINGOUT_MARGIN=156
 export const firstBotAttackAt=id=>.72+id*.12
 export const CHARGE_START=.17, CHARGE_SPAN=.50
 export const chargePower=t=>sat((t-CHARGE_START+1e-9)/CHARGE_SPAN)
@@ -27,7 +28,7 @@ export function decks(s){
 const actor=(id,x)=>({
  id,x,y:FLOOR,dir:x<600?1:-1,vx:0,vy:0,walk:0,ground:true,ready:true,
  score:0,size:0,last:-1,credit:0,respawn:0,removed:false,escape:false,
- stop:0,stun:0,guard:0,hits:0,combo:0,ball:0,hitDir:1,hurt:0,stamp:0,land:0,cool:0,
+ stop:0,stun:0,guard:0,hits:0,combo:0,ball:0,hitDir:1,hurt:0,stamp:0,burstExit:null,land:0,cool:0,
  action:null,hand:1,prevHand:0,ghost:null,coyote:.07,trail:0,spin:0,step:0,
  think:0,botTarget:-1,botCharge:0,attackWait:0,rescueWait:0,anim:0,buffer:{}
 })
@@ -96,7 +97,14 @@ export function impact(s,a,b,kind,dir,power=0,owner=a.id){
  if(escape){b.hits=0;b.combo=0}
  b.escape=escape
  b.vx=dir*speed;b.vy=burst?-98:-(light?161:236)*Math.sqrt(force)*(1+growth*.44)
- if(burst)b.stamp=1.1
+ b.burstExit=null
+ if(burst){
+   const [l,r]=edges(s)
+   // Pin the knockout line to the ledge at impact, so a shrinking stage
+   // does not make an otherwise identical edge finish easier to rescue.
+   b.burstExit={dir,x:dir>0?r+BURST_RINGOUT_MARGIN:l-BURST_RINGOUT_MARGIN}
+   b.stamp=1.1
+ }
  b.size=Math.min(100,b.size+(light?16:relay?18:hammer?31:Math.round(21+12*power)))
  b.ground=false;b.coyote=0;b.action=null;b.botCharge=0;b.hurt=.22;b.hitDir=dir
  b.last=owner;b.credit=3;b.spin=0;b.ball=!relay&&speed>=515?.48:0
@@ -256,7 +264,7 @@ function moveActor(s,p,dir,platforms){
    if(p.vy>=0){
      const floor=platforms.find(([l,r,y])=>p.x>=l&&p.x<=r&&old<=y&&p.y>=y)
      if(floor){
-       p.y=floor[2];p.vy=0;p.ground=true;p.ready=true;p.ball=0;p.spin=0
+       p.y=floor[2];p.vy=0;p.ground=true;p.ready=true;p.ball=0;p.spin=0;p.burstExit=null
        if(!was){p.land=.14;emit(s,'land',p)}
      }
    }
@@ -264,7 +272,8 @@ function moveActor(s,p,dir,platforms){
  if(p.ground)p.coyote=.065
  if(p.ball>0)p.spin=p.hitDir*Math.PI*2*ease((.48-p.ball)/.31)
  else p.spin=0
- if(p.y>LIMIT||p.x< -35||p.x>W+35)fall(s,p)
+ const exit=p.burstExit
+ if(p.y>LIMIT||p.x< -35||p.x>W+35||(exit&&(p.x-exit.x)*exit.dir>=0))fall(s,p)
 }
 function contacts(s){
  for(let i=0;i<s.all.length;i++)for(let j=i+1;j<s.all.length;j++){

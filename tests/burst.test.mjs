@@ -37,3 +37,27 @@ assert.equal(target.stamp,0)
  assert.ok(!s.events.some(e=>e.type==='drop'&&e.id===p.id))
 }
 console.log('PASS: exactly max before hit; opt-in, valid direct hit, protected and relay excluded, center recovery possible')
+
+// A shrinking deck must not open up extra recovery space past the edge.
+for(const layout of ['classic','center'])for(const dir of [-1,1])for(const time of [60,2]){
+ for(const distance of [18,340]){
+   const s=match(0,false,56,layout,true),[p,b,...others]=s.all
+   others.forEach(q=>q.removed=true)
+   s.time=time
+   const [l,r]=edges(s)
+   Object.assign(p,{x:dir===1?r-distance:l+distance,size:100})
+   assert.ok(impact(s,b,p,'jab',dir))
+   for(let i=0;i<200&&!p.respawn;i++){
+     if(i%10===0)queue(p,'e')
+     step(s,{move:-dir,held:false})
+   }
+   if(distance===18){
+     assert.ok(p.respawn,'outward jab finishes at the lip, even if E is buffered')
+     assert.equal(b.score,1)
+   }else{
+     assert.equal(p.respawn,0,'a center launch remains recoverable')
+     assert.ok(s.events.some(e=>e.type==='recover'&&e.id===p.id))
+     assert.equal(b.score,0)
+   }
+ }
+}

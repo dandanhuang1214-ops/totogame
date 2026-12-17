@@ -277,10 +277,10 @@ function setupBurstTarget(){
  if(!s?.practice||!s.burst)return
  reset()
  const [p,b,c,d]=s.all,[,right]=edges(s)
- Object.assign(p,{x:right-220,dir:1})
- Object.assign(b,{x:right-135,dir:-1,size:100})
+ Object.assign(p,{x:right-107,dir:1})
+ Object.assign(b,{x:right-22,dir:-1,size:100})
  c.removed=d.removed=true
- tell('陪练已满胀 · 点 J 看击飞和拳印',3)
+ tell('陪练已站到台边 · 点 J 试试击落',3)
 }
 $('burstTarget').onclick=setupBurstTarget
 const controls={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',Space:'jump',KeyJ:'j',KeyE:'e',KeyQ:'q'}
