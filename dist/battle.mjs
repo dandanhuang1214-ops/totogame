@@ -1,3 +1,4 @@
+import {strikeStyle,strikeVoices} from './strike-feel.mjs'
 import {match,step,DT,CAST,queue,edges,chargePower,W,H,OPENING_CUE,startPressure} from './match.mjs'
 import {backdrop,scenery,mascot,ring} from './paint.mjs'
 import {edgeCue} from './edge-cue.mjs'
@@ -152,7 +153,12 @@ function hud(){
 function tell(str,d=1.5){message=d;saying=str}
 function events(){
  for(const e of s.events){
-   if(['swing','hit','interrupt','jump','land','drop'].includes(e.type))s.fx.push({...e,age:0,life:e.type==='drop'?.65:e.type==='interrupt'?.56:.24})
+   if(e.type==='hit'){
+     const {shape,life}=strikeStyle(e.kind,e.power)
+     s.fx.push({...e,age:0,life,shape,still:reduced})
+   }else if(['swing','interrupt','jump','land','drop'].includes(e.type)){
+     s.fx.push({...e,age:0,life:e.type==='drop'?.65:e.type==='interrupt'?.56:.24})
+   }
    if(e.type==='score'){
      const previous=s.fx.findLast(f=>f.type==='score'&&f.id===e.id&&Math.sign(f.delta)===e.delta&&f.age<.25)
      if(previous){previous.delta+=e.delta;previous.age=0}
@@ -179,9 +185,8 @@ function events(){
        if(!reduced)s.fx.push({...e,type:'launch-streak',age:0,life:.33})
        tone(190,52,.19,.13,'triangle')
      }
-     const loud=e.kind!=='jab'&&e.kind!=='echo'
      const vol=me||e.by===chosen?.15:.046
-     tone(loud?149:205,51,loud?.27:.17,vol);tone(loud?690:1020,218,.074,vol*.58,'triangle')
+     for(const [start,end,len,gain,wave,delay] of strikeVoices(e.kind,e.power))tone(start,end,len,vol*gain,wave,delay)
      if(!s.practice&&e.by===chosen&&e.kind==='belly'&&e.power===1)tell('满蓄击飞！',.60)
      if(s.practice&&e.by===chosen){
        const a=s.all[0]
@@ -192,7 +197,8 @@ function events(){
      if(e.burst)tell('100%！'+CAST[e.id].name+' 被打飞',.95)
    }
    if(e.type==='swing'&&me&&!e.connected){tone(410,86,.12,.04,'triangle');if(s.practice)tell('挥空',.68)}
-   if(e.type==='skill'&&me)tone(260,630,.22,.08,'triangle')
+   if(e.type==='swing'&&e.kind==='hammer')tone(440,135,.115,me?.072:.029,'sine')
+   if(e.type==='skill'&&me&&chosen!==1)tone(260,630,.22,.08,'triangle')
    if(e.type==='jump'&&me)tone(266,555,.14,.04)
    if(e.type==='recover'&&me)tone(214,820,.21,.09)
    if(e.type==='drop'){

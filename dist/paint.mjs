@@ -1,3 +1,4 @@
+import {bellySilhouette} from './strike-feel.mjs'
 import {CAST,clamp,sat,chargePower,ease,radius,decks,edges,FLOOR,W,H,CENTER_DECK} from './match.mjs'
 import {edgeCue} from './edge-cue.mjs'
 const TAU=Math.PI*2, ink='#282536',teak='#452b32'
@@ -309,7 +310,8 @@ function pose(p,s){
  const bob=walk*Math.abs(Math.sin(p.step))*5
  const air=p.ground?0:clamp(p.vy/500,-1,1)
  const squish=land*.18+tension*.10+dash*.17+slam*.065
- const sx=1+squish*.60+belly*.18+jab*.07-hurt*.22,sy=1-squish-belly*.08+hurt*.17-air*.05
+ const bounce=k==='belly'?bellySilhouette(t,a.amount):{wide:0,flat:0}
+ const sx=1+squish*.60+bounce.wide+jab*.07-hurt*.22,sy=1-squish-bounce.flat+hurt*.17-air*.05
  const scale=radius(p)/45
  const tilt=-tension*.18-.14*belly+.11*jab+walk*.12+hurt*.32*p.hitDir*p.dir
  // Shorten the reach before contact so a point-blank strike never jumps backwards on the hit frame.
@@ -325,7 +327,7 @@ function pose(p,s){
  return {a,t,k,pre,tension,jab,belly,slam,dash,hurt,walk,bob,air,sx,sy,scale,tilt,xOffset,reach}
 }
 function hammer(t,scale,id){
- const lift=ease(t/.30), swing=ease((t-.32)/.11), end=ease((t-.46)/.25)
+ const lift=ease(t/.23), swing=ease((t-.337)/.093), end=ease((t-.44)/.265)
  const angle=-2.47+.29*lift+2.07*swing+.56*end
  if(t<.43){
    const x=172,progress=ease(t/.43)
@@ -333,7 +335,10 @@ function hammer(t,scale,id){
    line(6,-4,6+(x-6)*progress,-4,'#fff4bb',4)
    line(x,-10,x,3,'#ffefb1',3)
  }
- if(t>.32&&t<.56)fade((1-end)*swing,()=>path('M 23 -67 Q 101 -107 170 -40 Q 131 -70 53 -48 Z','#ffe2a47c'))
+ if(t>.337&&t<.57)fade((1-ease((t-.43)/.14))*swing,()=>{
+   path('M 22 -73 Q 103 -102 158 -51 Q 140 -62 123 -64 Q 81 -79 39 -57 Z','#ffb275b3')
+   path('M 51 -76 Q 107 -95 148 -57',null,'#fff0b9',3)
+ })
  if(t>=.72)return
  fade(1-.52*end,()=>{
    const hx=-5*scale,hy=-44*scale
@@ -471,6 +476,24 @@ export function fx(ctx,e){
    })
  }else if(e.type==='interrupt'){
    fade(1-u,()=>text('打断！',x,y-56-24*u,21,'#ffe6a8'));
+ }else if(e.type==='hit'&&!e.burst&&e.shape!=='classic'&&e.shape){
+   const v=e.still?0:ease(u),px=x-e.dir*22
+   fade(1-u,()=>local(px,y,0,e.dir,1,()=>{
+     if(e.shape==='pop'){
+       ellipse(0,0,7+3*v,7+3*v,'#fff5c6','#eeb153',2)
+       for(const dy of [-1,0,1])line(-8-10*v,dy*(9+4*v),-17-13*v,dy*(15+4*v),'#fff0a3',2.5)
+     }else if(e.shape==='pulse'){
+       const power=e.power??0
+       ellipse(8+12*v,0,9+v*(13+8*power),15+v*(13+9*power),null,'#fff0a8',4*(1-u)+1,-.12)
+       ellipse(0,0,7+6*v,11+7*v,'#ffe395','#fff7ce',2)
+     }else if(e.shape==='sweep'){
+       local(11*v,0,.18*v,1,1,()=>{
+         path('M-29 6 Q-8 -31 43 -17 Q 11 -17 -6 12 Z','#ffb16acf')
+         path('M-24 2 Q-5 -26 28 -19',null,'#fff0c3',3)
+         for(const [cx,cy] of [[12,4],[25,-3],[37,-14]])ellipse(cx+v*9,cy+v*10,2.9,2.9,'#ffe1a1')
+       })
+     }
+   }))
  }else if(e.type==='hit'){
    fade(1-u,()=>{
      const px=x-e.dir*22
